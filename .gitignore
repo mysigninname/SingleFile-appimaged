@@ -5,3 +5,6 @@
 .woleet-key
 .staging/
 singlefile-extension-*.zip
+/desktop/dist/
+/desktop/.cache/
+/desktop/build/

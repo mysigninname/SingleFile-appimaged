@@ -32,6 +32,11 @@ https://github.com/user-attachments/assets/e8a3db76-fc87-46d4-97ec-7858a551736d
 
 ## Install
 
+This fork also provides a standalone Qt-based Linux desktop AppImage, with native
+tray controls and System / Light / Dark appearance modes. See the
+[desktop build and usage instructions](desktop/README.md) and this repository's
+[desktop releases](https://github.com/mysigninname/SingleFile-appimaged/releases).
+
 SingleFile can be installed from the store of:
 
 - All browsers: https://www.getsinglefile.com

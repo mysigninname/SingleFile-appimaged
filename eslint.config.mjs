@@ -4,6 +4,9 @@ export default [
 	{
 		ignores: [
 			"lib/**",
+			"desktop/build/**",
+			"desktop/.cache/**",
+			"desktop/dist/**",
 			"src/lib/readability/**",
 			"src/lib/mhtml-to-html/**"
 		]
@@ -46,6 +49,29 @@ export default [
 					"allowEmptyCatch": true
 				}
 			]
+		}
+	},
+	{
+		files: ["desktop/**/*.cjs"],
+		languageOptions: {
+			sourceType: "commonjs",
+			globals: {
+				__dirname: "readonly",
+				process: "readonly",
+			}
+		}
+	},
+	{
+		files: ["desktop/capture.js"],
+		languageOptions: {
+			globals: {
+				CAPTURE_TOKEN: "readonly",
+				QWebChannel: "readonly",
+				qt: "readonly",
+				singlefile: "readonly",
+				Headers: "readonly",
+				atob: "readonly"
+			}
 		}
 	},
 	{

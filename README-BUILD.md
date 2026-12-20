@@ -1,5 +1,8 @@
 # Building the extension
 
+For the standalone Linux browser GUI and sharun-based AppImage, see
+[desktop/README.md](desktop/README.md). It is built independently of the extension.
+
 Requirements: Node.js 26 (includes npm) and the `zip` command.
 
 Run:

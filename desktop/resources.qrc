@@ -1,0 +1,7 @@
+<RCC>
+	<qresource prefix="/singlefile">
+		<file alias="core.js">../lib/single-file.js</file>
+		<file alias="icon.png">../src/ui/resources/icon_128.png</file>
+		<file alias="capture.js">capture.js</file>
+	</qresource>
+</RCC>
