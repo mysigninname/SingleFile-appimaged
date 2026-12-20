@@ -3,6 +3,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const metadata = require("./package.json");
+const { useHostWaylandLibraries } = require("./graphics-libraries.cjs");
 
 const architectures = {
 	x64: {
@@ -95,6 +96,11 @@ async function build() {
 			await fs.cp(source, path.join(plugins, directory), { recursive: true });
 		}
 		run(sharun, ["lib4bin", "--libs-only", "--with-hooks", "--dst-dir", appdir, ...await sharedLibraries(plugins)]);
+		// Host Mesa is loaded dynamically and must use the host's matching Wayland ABI.
+		const removed = await useHostWaylandLibraries(path.join(appdir, "shared/lib"));
+		if (!removed.some(filename => path.basename(filename).startsWith("libwayland-client.so"))) {
+			throw new Error("Expected a bundled Wayland client library to prune; check lib4bin output.");
+		}
 		await fs.mkdir(path.join(appdir, "share/qt6"), { recursive: true });
 		await fs.cp(path.join(qtPath("QT_INSTALL_DATA"), "resources"), path.join(appdir, "share/qt6/resources"), { recursive: true });
 		await fs.mkdir(path.join(appdir, "share/qt6/translations"), { recursive: true });

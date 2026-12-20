@@ -1,6 +1,6 @@
 {
 	"name": "singlefile-desktop",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Standalone SingleFile browser with tray controls",
 	"license": "AGPL-3.0-or-later",
 	"private": true,
@@ -8,7 +8,7 @@
 		"configure": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release",
 		"build": "npm run configure && cmake --build build --parallel 2",
 		"start": "./build/singlefile",
-		"test": "ctest --test-dir build --output-on-failure",
+		"test": "ctest --test-dir build --output-on-failure && node --test checks/*.check.cjs",
 		"build:appimage": "node build-appimage.cjs"
 	}
 }

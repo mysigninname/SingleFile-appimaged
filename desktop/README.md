@@ -22,7 +22,7 @@ To create the AppImage, install Node.js 26 and run:
 
 ```sh
 node desktop/build-appimage.cjs
-./desktop/dist/SingleFile-Qt-1.0.0-x86_64.AppImage
+./desktop/dist/SingleFile-Qt-1.0.1-x86_64.AppImage
 ```
 
 No npm dependencies are required. The npm scripts are convenience wrappers for
@@ -32,6 +32,14 @@ The build downloads checksum-verified sharun 0.8.1, appimagetool, and the type2
 runtime. It packages Qt libraries, X11/Wayland and TLS plugins, WebEngine's
 helper process, resources, locales, and fallback fonts. AppRun is sharun itself,
 with `.app` selecting the bundled native `singlefile` executable.
+
+The AppImage uses the host's Wayland client, server, cursor, and EGL libraries
+instead of bundling them: system Mesa graphics drivers need a matching Wayland
+ABI. Those libraries must be installed even on X11 desktops (on Debian/Ubuntu:
+`libwayland-client0 libwayland-server0 libwayland-cursor0 libwayland-egl1`).
+The host Wayland version must satisfy the Qt and WebEngine binaries used to
+build the image. As with other GPU-dependent AppImages, compatibility with every
+host graphics driver and C runtime cannot be guaranteed.
 
 The continuous AppImage tool releases are checksum-pinned. If an upstream asset
 is replaced, the build deliberately fails until its checksum is reviewed.
@@ -75,12 +83,13 @@ are not implemented in this desktop version.
 
 Linux must permit Chromium's user-namespace sandbox. Do not run the application
 as root or disable its sandbox. Without FUSE, launch with
-`./SingleFile-Qt-1.0.0-x86_64.AppImage --appimage-extract-and-run`.
+`./SingleFile-Qt-1.0.1-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Checks and redistribution
 
 ```sh
 ctest --test-dir desktop/build --output-on-failure
+node --test desktop/checks/graphics-loader.check.cjs
 ```
 
 The native tests need a display (or `xvfb-run`). They exercise WebEngine, save a
