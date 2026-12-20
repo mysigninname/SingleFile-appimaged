@@ -1,11 +1,14 @@
 #include "mainwindow.h"
 #include "paths.h"
+#include "singleinstance.h"
 #include "theme.h"
 
 #include <QFile>
 #include <QApplication>
 #include <QDir>
 #include <QHostAddress>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QSignalSpy>
 #include <QSettings>
 #include <QStandardPaths>
@@ -38,6 +41,68 @@ class DesktopTests : public QObject
 {
 	Q_OBJECT
 private slots:
+	void singleInstanceHandlesLongProfilesAndFallback()
+	{
+		QTemporaryDir directory;
+		QVERIFY(directory.isValid());
+		const QString profile = directory.filePath(QString(100, 'p'));
+		const QString runtime = directory.path();
+		QVERIFY(QFile::encodeName(profile + "/instance").size() > 107);
+		{
+			SingleInstance first(profile, runtime);
+			QCOMPARE(first.start(), SingleInstance::Primary);
+			QSignalSpy activations(&first, &SingleInstance::activated);
+			SingleInstance second(profile, runtime);
+			QCOMPARE(second.start(), SingleInstance::Secondary);
+			QTRY_COMPARE_WITH_TIMEOUT(activations.size(), 1, 3000);
+			SingleInstance different(directory.filePath("different"), runtime);
+			QCOMPARE(different.start(), SingleInstance::Primary);
+		}
+		{
+			const QString longRuntime = directory.filePath(QString(110, 'r'));
+			SingleInstance first(profile, longRuntime);
+			QCOMPARE(first.start(), SingleInstance::Primary);
+			QSignalSpy activations(&first, &SingleInstance::activated);
+			SingleInstance second(profile, longRuntime);
+			QCOMPARE(second.start(), SingleInstance::Secondary);
+			QTRY_COMPARE_WITH_TIMEOUT(activations.size(), 1, 3000);
+		}
+		SingleInstance missing({}, runtime);
+		QCOMPARE(missing.start(), SingleInstance::Error);
+	}
+
+	void packagedStartupWithPortableHome()
+	{
+		const QString executable = qEnvironmentVariable("SINGLEFILE_TEST_BIN");
+		if (executable.isEmpty()) {
+			QSKIP("Set SINGLEFILE_TEST_BIN to an extracted AppImage's AppRun to run the packaged startup check.");
+		}
+		QTemporaryDir directory;
+		QVERIFY(directory.isValid());
+		const QString home = directory.filePath(QString(100, 'h') + ".AppImage.home");
+		QVERIFY(QDir().mkpath(home));
+		QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+		environment.insert("HOME", home);
+		environment.remove("XDG_DATA_HOME");
+		environment.remove("XDG_CONFIG_HOME");
+		QProcess primary;
+		primary.setProcessChannelMode(QProcess::MergedChannels);
+		primary.setProcessEnvironment(environment);
+		primary.start(executable);
+		QVERIFY2(primary.waitForStarted(10000), qPrintable(primary.errorString()));
+		QTest::qWait(3000);
+		QVERIFY2(primary.state() == QProcess::Running, primary.readAll().constData());
+		QProcess secondary;
+		secondary.setProcessChannelMode(QProcess::MergedChannels);
+		secondary.setProcessEnvironment(environment);
+		secondary.start(executable);
+		QVERIFY2(secondary.waitForFinished(10000), qPrintable(secondary.errorString()));
+		QVERIFY2(secondary.exitCode() == 0, secondary.readAll().constData());
+		QVERIFY(primary.state() == QProcess::Running);
+		primary.terminate();
+		QVERIFY(primary.waitForFinished(10000));
+	}
+
 	void themesRememberChoiceAndFollowDesktop()
 	{
 		const QPalette original = QApplication::palette();

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(SingleFileDesktop VERSION 1.0.1 LANGUAGES CXX)
+project(SingleFileDesktop VERSION 1.0.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +10,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Network DBus WebChannel WebEngineWi
 
 add_library(singlefile-desktop STATIC
 	mainwindow.cpp mainwindow.h capturebridge.cpp capturebridge.h
-	browserpage.cpp browserpage.h paths.cpp paths.h theme.cpp theme.h resources.qrc)
+	browserpage.cpp browserpage.h paths.cpp paths.h theme.cpp theme.h
+	singleinstance.cpp singleinstance.h resources.qrc)
 target_link_libraries(singlefile-desktop PUBLIC
 	Qt6::Widgets Qt6::Network Qt6::DBus Qt6::WebChannel Qt6::WebEngineWidgets)
 target_include_directories(singlefile-desktop PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

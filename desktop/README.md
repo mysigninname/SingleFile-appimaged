@@ -22,7 +22,7 @@ To create the AppImage, install Node.js 26 and run:
 
 ```sh
 node desktop/build-appimage.cjs
-./desktop/dist/SingleFile-Qt-1.0.1-x86_64.AppImage
+./desktop/dist/SingleFile-Qt-1.0.2-x86_64.AppImage
 ```
 
 No npm dependencies are required. The npm scripts are convenience wrappers for
@@ -83,7 +83,7 @@ are not implemented in this desktop version.
 
 Linux must permit Chromium's user-namespace sandbox. Do not run the application
 as root or disable its sandbox. Without FUSE, launch with
-`./SingleFile-Qt-1.0.1-x86_64.AppImage --appimage-extract-and-run`.
+`./SingleFile-Qt-1.0.2-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Checks and redistribution
 
@@ -97,6 +97,10 @@ local fixture with cross-origin imagery, stop the server, and check the archive'
 text, styling, and image offline. Set `SINGLEFILE_TEST_OUTPUT` to a new directory
 to retain the HTML and screenshot. Root-only CI environments may disable the
 sandbox for these local-fixture checks; that is not a production launch setting.
+
+To check an extracted AppImage's startup and single-instance activation with a
+long portable home path, set `SINGLEFILE_TEST_BIN` to its `AppRun` before running
+CTest. The test starts two instances using a temporary profile and stops them.
 
 Qt and WebEngine copyright notices are retained under `share/licenses` in the
 image. When redistributing, retain the notices and provide corresponding source

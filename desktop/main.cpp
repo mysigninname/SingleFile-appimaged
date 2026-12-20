@@ -1,11 +1,9 @@
 #include "mainwindow.h"
+#include "singleinstance.h"
 
 #include <QApplication>
-#include <QDir>
 #include <QFileInfo>
-#include <QLocalServer>
-#include <QLocalSocket>
-#include <QLockFile>
+#include <QDir>
 #include <QStandardPaths>
 
 int main(int argc, char **argv)
@@ -24,39 +22,20 @@ int main(int argc, char **argv)
 	application.setOrganizationName("SingleFile");
 	application.setWindowIcon(QIcon(":/singlefile/icon.png"));
 	const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-	if (!QDir().mkpath(directory)) {
-		qCritical("Could not create the application data directory.");
-		return 1;
-	}
-	const QString socketName = directory + "/instance";
-	QLockFile lock(directory + "/instance.lock");
-	if (!lock.tryLock()) {
-		QLocalSocket socket;
-		socket.connectToServer(socketName);
-		if (!socket.waitForConnected(3000)) {
-			qCritical("Another instance is active but could not be contacted.");
-			return 1;
-		}
-		socket.write("show");
-		socket.waitForBytesWritten(3000);
+	SingleInstance instance(directory, QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
+	const auto result = instance.start();
+	if (result == SingleInstance::Secondary) {
 		return 0;
 	}
-	QLocalServer server;
-	QLocalServer::removeServer(socketName);
-	if (!server.listen(socketName)) {
-		qCritical("Could not start the single-instance server: %s", qPrintable(server.errorString()));
+	if (result == SingleInstance::Error) {
+		qCritical("%s", qPrintable(instance.errorString()));
 		return 1;
 	}
 	MainWindow window;
-	QObject::connect(&server, &QLocalServer::newConnection, &window, [&] {
-		while (server.hasPendingConnections()) {
-			auto *socket = server.nextPendingConnection();
-			window.showNormal();
-			window.raise();
-			window.activateWindow();
-			socket->disconnectFromServer();
-			socket->deleteLater();
-		}
+	QObject::connect(&instance, &SingleInstance::activated, &window, [&] {
+		window.showNormal();
+		window.raise();
+		window.activateWindow();
 	});
 	window.show();
 	return application.exec();
