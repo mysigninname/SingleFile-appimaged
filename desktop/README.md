@@ -22,7 +22,7 @@ To create the AppImage, install Node.js 26 and run:
 
 ```sh
 node desktop/build-appimage.cjs
-./desktop/dist/SingleFile-Qt-1.0.2-x86_64.AppImage
+./desktop/dist/SingleFile-Qt-1.0.3-x86_64.AppImage
 ```
 
 No npm dependencies are required. The npm scripts are convenience wrappers for
@@ -51,12 +51,18 @@ does not eliminate kernel, GPU, or display-server compatibility requirements.
 
 Enter an HTTP(S) URL, browse normally, and click **Save page** (or Ctrl+S / Ctrl+Shift+Y).
 Choose an HTML output file. Supported images, styles, and resources are embedded;
-page scripts are blocked in the saved archive. Files are written atomically,
+page scripts are blocked in the saved archive by default. Files are written atomically,
 and the status bar reports save errors and the destination path.
 
 Browser cookies and login sessions persist in Qt's per-user profile outside the
 read-only AppImage. Capture resource requests use a cookie jar synchronized
 from that browser profile.
+
+**File > Capture options** (also in the tray menu) controls hidden-element and
+unused-resource removal, alternative resources, script/audio/video blocking,
+HTML compression, and deferred content loading. Settings persist between runs;
+Restore defaults returns them to the previous desktop capture behavior. Saved
+pages can execute scripts if script blocking is disabled.
 
 **Appearance > System / Light / Dark** controls the native GUI and remembers your
 choice across restarts. System is the default and reacts to desktop appearance
@@ -78,12 +84,13 @@ Chromium sandbox is not disabled by the application or packaging.
 
 Pages may require signing in or scrolling before capture. DRM, streaming media,
 and inaccessible resources cannot be made into complete offline archives.
-Annotation editing, selection saving, cloud destinations, and a multi-tab UI
-are not implemented in this desktop version.
+Most extension settings and features, including annotation editing, profiles,
+selection saving, cloud destinations, and a multi-tab UI, are not implemented
+in this desktop version. This settings dialog is not extension feature parity.
 
 Linux must permit Chromium's user-namespace sandbox. Do not run the application
 as root or disable its sandbox. Without FUSE, launch with
-`./SingleFile-Qt-1.0.2-x86_64.AppImage --appimage-extract-and-run`.
+`./SingleFile-Qt-1.0.3-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Checks and redistribution
 

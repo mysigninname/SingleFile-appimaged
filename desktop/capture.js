@@ -23,21 +23,7 @@
 	};
 	bridge.resourceReady.connect(onResource);
 	try {
-		const page = await singlefile.getPageData({
-			removeHiddenElements: true,
-			removeUnusedStyles: true,
-			removeUnusedFonts: true,
-			removeAlternativeImages: true,
-			removeAlternativeFonts: true,
-			removeAlternativeMedias: true,
-			blockScripts: true,
-			blockAudios: true,
-			blockVideos: true,
-			compressHTML: true,
-			loadDeferredContent: true,
-			loadDeferredContentMaxIdleTime: 1500,
-			filenameTemplate: "{page-title}.html"
-		}, {
+		const page = await singlefile.getPageData(CAPTURE_OPTIONS, {
 			fetch: url => new Promise((resolve, reject) => {
 				const id = next++;
 				pending.set(id, { resolve, reject });

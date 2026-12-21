@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "browserpage.h"
 #include "capturebridge.h"
+#include "captureoptions.h"
 #include "paths.h"
 #include "theme.h"
 
@@ -18,6 +19,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QSystemTrayIcon>
@@ -88,6 +90,11 @@ MainWindow::MainWindow(QWidget *parent)
 	fileMenu->addAction(folder);
 	m_openLast = fileMenu->addAction("Open last saved page", this, [this] { openPath(m_lastSaved); });
 	fileMenu->addSeparator();
+	auto *options = fileMenu->addAction("Capture options...", this, [this] {
+		CaptureOptionsDialog dialog(this);
+		dialog.exec();
+	});
+	fileMenu->addSeparator();
 	auto *quit = fileMenu->addAction("Quit", this, [this] {
 		m_quitting = true;
 		qApp->quit();
@@ -117,6 +124,7 @@ MainWindow::MainWindow(QWidget *parent)
 		trayMenu->addAction(m_save);
 		trayMenu->addAction(m_openLast);
 		trayMenu->addAction(folder);
+		trayMenu->addAction(options);
 		trayMenu->addMenu(appearance);
 		trayMenu->addSeparator();
 		trayMenu->addAction(quit);
@@ -232,8 +240,17 @@ void MainWindow::savePage(const QString &filename)
 	m_timeout.start(120000);
 	statusBar()->showMessage("Saving page...");
 	const QByteArray tokenJson = QJsonDocument(QJsonArray{token}).toJson(QJsonDocument::Compact);
+	QSettings settings;
+	settings.sync();
+	if (settings.status() != QSettings::NoError) {
+		resetCapture();
+		fail("Could not read capture options.");
+		return;
+	}
+	const QByteArray optionsJson = QJsonDocument(loadCaptureOptions(settings)).toJson(QJsonDocument::Compact);
 	QString script = resourceText(":/singlefile/capture.js");
 	script.replace("CAPTURE_TOKEN", QString::fromUtf8(tokenJson.mid(1, tokenJson.size() - 2)));
+	script.replace("CAPTURE_OPTIONS", QString::fromUtf8(optionsJson));
 	m_page->runJavaScript(resourceText(":/singlefile/core.js") + '\n'
 		+ resourceText(":/qtwebchannel/qwebchannel.js") + '\n' + script, QWebEngineScript::ApplicationWorld);
 }

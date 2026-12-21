@@ -66,6 +66,7 @@ export default [
 		languageOptions: {
 			globals: {
 				CAPTURE_TOKEN: "readonly",
+				CAPTURE_OPTIONS: "readonly",
 				QWebChannel: "readonly",
 				qt: "readonly",
 				singlefile: "readonly",

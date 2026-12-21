@@ -1,14 +1,18 @@
 #include "mainwindow.h"
+#include "captureoptions.h"
 #include "paths.h"
 #include "singleinstance.h"
 #include "theme.h"
 
 #include <QFile>
 #include <QApplication>
+#include <QCheckBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QHostAddress>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QSettings>
 #include <QStandardPaths>
@@ -41,6 +45,46 @@ class DesktopTests : public QObject
 {
 	Q_OBJECT
 private slots:
+	void captureOptionsPersistOnlyOnSave()
+	{
+		QSettings settings;
+		settings.remove("capture");
+		{
+			CaptureOptionsDialog dialog;
+			auto *hidden = dialog.findChild<QCheckBox *>("removeHiddenElements");
+			QVERIFY(hidden);
+			QVERIFY(hidden->isChecked());
+			hidden->setChecked(false);
+			dialog.reject();
+		}
+		QVERIFY(loadCaptureOptions(settings).value("removeHiddenElements").toBool());
+		{
+			CaptureOptionsDialog dialog;
+			dialog.findChild<QCheckBox *>("removeHiddenElements")->setChecked(false);
+			auto *buttons = dialog.findChild<QDialogButtonBox *>();
+			QVERIFY(buttons);
+			buttons->button(QDialogButtonBox::Save)->click();
+			QCOMPARE(dialog.result(), int(QDialog::Accepted));
+		}
+		{
+			CaptureOptionsDialog dialog;
+			QVERIFY(!dialog.findChild<QCheckBox *>("removeHiddenElements")->isChecked());
+			auto *buttons = dialog.findChild<QDialogButtonBox *>();
+			QPushButton *restore = nullptr;
+			for (auto *button : buttons->buttons()) {
+				if (buttons->buttonRole(button) == QDialogButtonBox::ResetRole) {
+					restore = qobject_cast<QPushButton *>(button);
+				}
+			}
+			QVERIFY(restore);
+			restore->click();
+			QVERIFY(dialog.findChild<QCheckBox *>("removeHiddenElements")->isChecked());
+			buttons->button(QDialogButtonBox::Save)->click();
+		}
+		QVERIFY(loadCaptureOptions(settings).value("removeHiddenElements").toBool());
+		settings.remove("capture");
+	}
+
 	void singleInstanceHandlesLongProfilesAndFallback()
 	{
 		QTemporaryDir directory;
@@ -196,7 +240,7 @@ private slots:
 							return;
 						}
 						type = "text/css";
-						body = "h1 { color: rgb(17, 34, 51); }";
+						body = "h1 { color: rgb(17, 34, 51); } .unused-capture-fixture { color: rgb(99, 88, 77); }";
 					} else if (request.startsWith("GET /image.svg ")) {
 						type = "image/svg+xml";
 						body = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><rect width=\"40\" height=\"40\" fill=\"red\"/></svg>";
@@ -231,9 +275,20 @@ private slots:
 		QVERIFY(content.contains("Saved from Qt WebEngine"));
 		QVERIFY(content.contains("data:image/svg+xml"));
 		QVERIFY(!content.contains("document.body.dataset"));
+		QVERIFY(!content.contains("unused-capture-fixture"));
+		QSettings settings;
+		settings.setValue("capture/blockScripts", false);
+		settings.setValue("capture/removeUnusedStyles", false);
+		settings.sync();
 		window.savePage(directory.filePath("second.html"));
 		QTRY_VERIFY_WITH_TIMEOUT(!window.isSaving(), 60000);
 		QCOMPARE(saved.size(), 2);
+		QFile second(directory.filePath("second.html"));
+		QVERIFY(second.open(QIODevice::ReadOnly));
+		const QByteArray secondContent = second.readAll();
+		QVERIFY(secondContent.contains("document.body.dataset"));
+		QVERIFY(secondContent.contains("unused-capture-fixture"));
+		settings.remove("capture");
 		window.savePage(directory.filePath("missing/saved.html"));
 		QTRY_VERIFY_WITH_TIMEOUT(!window.isSaving(), 60000);
 		QCOMPARE(errors.size(), 1);
